@@ -10,7 +10,7 @@
 #            branch. It also adds the new .deb to the shared pool, unless the same bytes are already
 #            there. It creates one local commit and NEVER pushes.
 #
-# Suites: "stable" (default) and "pilot". Each suite keeps its index under dists/<suite>/.
+# Suites: "stable" and "pilot". --suite is required (no default). Each suite keeps its index under dists/<suite>/.
 # Both suites share one pool: pool/main/c/conet-node/.
 #
 # Bash 3.2 compatible (the default bash on macOS). Python 3 is used for file parsing.
@@ -18,7 +18,6 @@ set -euo pipefail
 
 PROG=$(basename "$0")
 DEFAULT_BASE_REF="origin/apt-pages"
-DEFAULT_SUITE="stable"
 POOL_PREFIX="pool/main/c/conet-node/"
 PILOT_LABEL="CoNET-SI Rust Pilot"
 
@@ -31,12 +30,12 @@ usage() {
   cat <<'USAGE'
 Usage:
   stage-apt-pages.sh prepare --repo DIR --deb FILE --build-record FILE --build-record-ext FILE \
-      --out-dir DIR --repository-url URL --host-class TEXT [--suite pilot|stable] \
+      --out-dir DIR --repository-url URL --host-class TEXT --suite pilot|stable \
       [--init-from-stable] [--base-ref REF]
   stage-apt-pages.sh stage --repo DIR --deb FILE --signed-dir DIR --branch NAME \
-      (--keyring FILE | --skip-signature-check) [--suite pilot|stable] [--base-ref REF]
+      (--keyring FILE | --skip-signature-check) --suite pilot|stable [--base-ref REF]
 
-Defaults: --suite stable, --base-ref origin/apt-pages
+--suite has no default: give pilot or stable. Default --base-ref origin/apt-pages
 --init-from-stable: only with --suite pilot, and only while dists/pilot is absent on the base ref.
 stage never pushes. Signature verification needs a PUBLIC keyring in binary (gpg) form.
 USAGE
@@ -45,13 +44,13 @@ USAGE
 check_suite() {
   case "$1" in
     pilot|stable) ;;
-    *) die "--suite must be pilot or stable, got: $1" ;;
+    *) usage >&2; die "--suite is required and must be pilot or stable, got: '$1'" ;;
   esac
 }
 
 cmd_prepare() {
   local repo="" deb="" rec="" ext="" out="" repo_url="" host_class="" base_ref="$DEFAULT_BASE_REF"
-  local suite="$DEFAULT_SUITE" init_from_stable=0
+  local suite="" init_from_stable=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --repo) repo="${2:-}"; shift 2 ;;
@@ -329,7 +328,7 @@ PY
 
 cmd_stage() {
   local repo="" deb="" signed="" branch="" keyring="" skip_sig=0 base_ref="$DEFAULT_BASE_REF"
-  local suite="$DEFAULT_SUITE"
+  local suite=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --repo) repo="${2:-}"; shift 2 ;;

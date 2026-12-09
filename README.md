@@ -26,17 +26,16 @@ no keys, no addresses and no test fixtures.
 4. Run `host/stage-and-build.sh`. It runs `guest-preflight.sh`, then `build-release.sh`. Pass `--probe-url` (https) once for each URL the guest must not reach. It is required in `FORMAL` mode, for example `https://crates.io/` and `https://security.ubuntu.com/ubuntu/`. The preflight writes each probe result to `BUILD-GUEST-PREFLIGHT.txt`, and a reachable URL fails the run. In `VALIDATION-ONLY` mode without it the probe is skipped and recorded in `HOST-RUN-RECORD.txt`.
 5. Run `host/export-artifacts.sh` to export and cross-check the package.
 6. Stop and delete the task guest with `host/guest-lifecycle.sh`.
-7. For publication, run `publish/stage-apt-pages.sh prepare`, sign the output outside this repository, then run `publish/stage-apt-pages.sh stage` with the public keyring. Pass the same `--suite pilot` or `--suite stable` to both commands (default `stable`). See Suites below.
+7. For publication, run `publish/stage-apt-pages.sh prepare`, sign the output outside this repository, then run `publish/stage-apt-pages.sh stage` with the public keyring. Pass the same `--suite pilot` or `--suite stable` to both commands. `--suite` has no default. See Suites below.
 
 ## Suites
 
-- `--suite stable` (default) and `--suite pilot` each keep their own index under `dists/<suite>/`: `main/binary-amd64/Packages`, `Release`, `InRelease`, `Release.gpg` and `PROVENANCE.json`. Both suites share `pool/main/c/conet-node/`.
+- `--suite stable` and `--suite pilot` each keep their own index under `dists/<suite>/`: `main/binary-amd64/Packages`, `Release`, `InRelease`, `Release.gpg` and `PROVENANCE.json`. Both suites share `pool/main/c/conet-node/`.
 - The first pilot publish runs `prepare --suite pilot --init-from-stable`. It copies the general fields of `dists/stable/Release` and sets `Suite`, `Codename` and `Label` to `pilot`, `pilot` and `CoNET-SI Rust Pilot`. It starts from an empty index and an empty `previous` list. It refuses to run if `dists/pilot/` already exists on the base ref. Later pilot publishes run without the flag.
 - `--init-from-stable` is valid only with `--suite pilot`.
+- `--suite` is required. A missing value, or any value other than `pilot` or `stable`, exits non-zero and prints the usage before any repository or file is touched.
 - When the same `.deb` name is already in the pool, `prepare` and `stage` reuse it only if the bytes are identical, for example when promoting a pilot build to stable. `stage` then commits the five index and signature files and does not write the pool. A different file with the same name is refused.
 - `stage` refuses a signed set whose `PROVENANCE.json` `index.filename` is not `dists/<suite>/main/binary-amd64/Packages` for the `--suite` given.
-
-## Assumptions to check on the installed Lima version
 
 ## Conventions
 
