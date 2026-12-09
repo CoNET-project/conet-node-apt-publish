@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
     --rustup-home) RUSTUP_HOME_DIR="${2:-}"; shift 2 ;;
     --source-commit) SOURCE_COMMIT="${2:-}"; shift 2 ;;
     --expect-sha256) SCRIPT_PAIRS[${#SCRIPT_PAIRS[@]}]="${2:-}"; shift 2 ;;
-    --probe-url) PROBE_URLS[${#PROBE_URLS[@]}]="${2:-}"; shift 2 ;;
+    --probe-url) url="${2:-}"; case "$url" in https://*) ;; *) echo "guest-preflight.sh: invalid --probe-url" >&2; exit 2 ;; esac; case "$url" in *[!A-Za-z0-9._~:/%+=-]*) echo "guest-preflight.sh: invalid --probe-url charset" >&2; exit 2 ;; esac; PROBE_URLS[${#PROBE_URLS[@]}]="$url"; shift 2 ;;
     --expect-guest-arch) EXPECT_ARCH="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; echo "unknown argument: $1" >&2; exit 2 ;;
@@ -193,17 +193,19 @@ for key in rustc_vV_sha256 cargo_V_sha256 cross_gcc_line dpkg_query_sha256 cargo
 done
 
 # ---- pinned script digests ------------------------------------------------------------
-for pair in "${SCRIPT_PAIRS[@]}"; do
-  name=${pair%%=*}
-  want=${pair#*=}
-  if [ ! -f "$SCRIPT_DIR/$name" ]; then
-    fail "script_missing_$name"
-    continue
-  fi
-  got=$(sha256sum "$SCRIPT_DIR/$name" | cut -d' ' -f1)
-  emit "script_sha256_${name}=$got"
-  [ "$got" = "$want" ] || fail "script_sha256_$name"
-done
+if [ "${#SCRIPT_PAIRS[@]}" -gt 0 ]; then
+  for pair in "${SCRIPT_PAIRS[@]}"; do
+    name=${pair%%=*}
+    want=${pair#*=}
+    if [ ! -f "$SCRIPT_DIR/$name" ]; then
+      fail "script_missing_$name"
+      continue
+    fi
+    got=$(sha256sum "$SCRIPT_DIR/$name" | cut -d' ' -f1)
+    emit "script_sha256_${name}=$got"
+    [ "$got" = "$want" ] || fail "script_sha256_$name"
+  done
+fi
 
 # ---- disk -----------------------------------------------------------------------------------
 emit "df=$(df -h / | tail -n 1)"

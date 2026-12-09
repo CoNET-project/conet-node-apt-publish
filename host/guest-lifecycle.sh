@@ -32,6 +32,7 @@ die() {
 CMD="${1:-}"
 [ -n "$CMD" ] || { usage >&2; exit 2; }
 shift
+case "$CMD" in -h|--help) usage; exit 0 ;; esac
 
 BASE=""
 TASK=""
