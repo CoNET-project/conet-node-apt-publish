@@ -13,6 +13,7 @@
 #
 # Usage: see usage() below.
 set -euo pipefail
+umask 0022
 
 usage() {
   cat <<'USAGE'
@@ -239,7 +240,7 @@ step "test_fault_in_build_log=0"
 
 (
   cd "$CLONE_DIR"
-  clean_env cargo tree -e features --locked --offline -p conet-node -p si-signer --target "$TARGET"
+  clean_env cargo tree -e features,no-dev --locked --offline -p conet-node -p si-signer --target "$TARGET"
 ) > "$OUT_DIR/cargo-tree-features.txt" 2>&1 || die "cargo tree failed"
 TEST_FAULT_IN_TREE=$(grep -c 'test-fault' "$OUT_DIR/cargo-tree-features.txt" || true)
 [ "$TEST_FAULT_IN_TREE" -eq 0 ] || die "feature tree names test-fault $TEST_FAULT_IN_TREE times"
