@@ -1,7 +1,7 @@
 {
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "scope": "conet-node-apt-publish shell/Python release scripts at one commit. Frozen-source scan; not a build. No Rust gates.",
-  "change_rule": "Add or change an entry in the same commit that introduces a new QA code type. Never rename, split or move an identifier to pass the check. Self-exemption for tests/frozen-qa-check uses exact_allowances / line_allowances only; the directory is not path-excluded.",
+  "change_rule": "Add or change an entry in the same commit that introduces a new QA code type. Never rename, split or move an identifier to pass the check. Self-exemption for tests/frozen-qa-check uses exact_allowances / line_allowances only; the directory is not path-excluded. exact_allowances max_hits must equal the actual hit count (zero slack).",
   "identifiers": [
     {
       "id": "test-fault",
@@ -23,9 +23,9 @@
     },
     {
       "id": "CONET_PRESTART_",
-      "kind": "literal",
-      "pattern": "CONET_PRESTART_",
-      "source": "Brief APT-CHK1: shell/py env and switches such as CONET_PRESTART_. Regression blocker for prestart QA env leakage into apt-publish."
+      "kind": "regex",
+      "pattern": "CONET_PRESTART_[A-Za-z0-9_]*",
+      "source": "Brief APT-CHK1 / APT-CHK3: shell/py env and switches such as CONET_PRESTART_SKIP. Aligned with conet-node blueprint regex. Regression blocker for prestart QA env leakage into apt-publish."
     },
     {
       "id": "FIXME-QA",
@@ -48,108 +48,102 @@
   ],
   "allowed_locations": [],
   "packaging_recipes": [
-    { "id": "debian-rules", "regex": "(^|/)debian/rules$" }
+    {
+      "id": "debian-rules",
+      "regex": "(^|/)debian/rules$"
+    }
   ],
   "structural": {
-    "recipe_forbidden": ["--features", "test-fault"],
+    "recipe_forbidden": [
+      "--features",
+      "test-fault"
+    ],
     "note": "Structural hits are structural:recipe-features and structural:recipe-test-fault on packaging_recipes only. guest/build-release.sh is not a packaging recipe: its test-fault lines refuse the feature and are covered by line_allowances."
   },
   "exact_allowances": [
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "test-fault",
-      "max_hits": 27,
-      "reason": "Manifest lists the identifier id, pattern, sources, structural note and line_allowance texts that contain the literal test-fault."
+      "max_hits": 29,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test-fault): exact max_hits=29 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "test fixtures",
       "max_hits": 10,
-      "reason": "Manifest lists the identifier, README source line and line_allowance texts."
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test fixtures): exact max_hits=10 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "--insecure-dev-keys",
-      "max_hits": 4,
-      "reason": "Manifest lists the identifier id and pattern."
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--insecure-dev-keys): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "CONET_PRESTART_",
-      "max_hits": 5,
-      "reason": "Manifest lists the identifier id, pattern and source note."
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (CONET_PRESTART_): exact max_hits=7 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "FIXME-QA",
-      "max_hits": 4,
-      "reason": "Manifest lists the identifier id and pattern."
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (FIXME-QA): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "TEST_HOOK_FLAGS",
-      "max_hits": 4,
-      "reason": "Manifest lists the identifier id and pattern."
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (TEST_HOOK_FLAGS): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "--features",
-      "max_hits": 7,
-      "reason": "Manifest lists the identifier and structural.recipe_forbidden."
-    },
-    {
-      "path": "tests/frozen-qa-check/check.py",
-      "identifier": "test-fault",
-      "max_hits": 3,
-      "reason": "Checker docstring, structural scan and comments name test-fault."
-    },
-    {
-      "path": "tests/frozen-qa-check/check.py",
-      "identifier": "--features",
-      "max_hits": 2,
-      "reason": "Checker structural scan names --features."
+      "max_hits": 10,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--features): exact max_hits=10 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "test-fault",
       "max_hits": 12,
-      "reason": "README documents product refuse lines and structural rules for test-fault."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (test-fault): exact max_hits=12 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "test fixtures",
       "max_hits": 3,
-      "reason": "README documents the README.md product line_allowance."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (test fixtures): exact max_hits=3 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "--features",
       "max_hits": 2,
-      "reason": "README documents structural recipe_forbidden."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--features): exact max_hits=2 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "CONET_PRESTART_",
-      "max_hits": 1,
-      "reason": "README documents the identifier list."
+      "max_hits": 2,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (CONET_PRESTART_): exact max_hits=2 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "--insecure-dev-keys",
       "max_hits": 1,
-      "reason": "README documents the identifier list."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--insecure-dev-keys): exact max_hits=1 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "FIXME-QA",
       "max_hits": 1,
-      "reason": "README documents the identifier list."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (FIXME-QA): exact max_hits=1 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "TEST_HOOK_FLAGS",
       "max_hits": 1,
-      "reason": "README documents the identifier list."
+      "reason": "self-pin for tests/frozen-qa-check/README.md (TEST_HOOK_FLAGS): exact max_hits=1 (zero slack; content not bound; see README)"
     }
   ],
   "line_allowances": [
@@ -187,6 +181,27 @@
       "line_text": "no keys, no addresses and no test fixtures.",
       "max_hits": 1,
       "reason": "Product documentation: this tree ships no test fixtures."
+    },
+    {
+      "path": "tests/frozen-qa-check/check.py",
+      "identifier": "test-fault",
+      "line_text": "if \"test-fault\" in line and \"test-fault\" in structural[\"recipe_forbidden\"]:",
+      "max_hits": 2,
+      "reason": "Checker structural scan refuses the Cargo feature in packaging recipes."
+    },
+    {
+      "path": "tests/frozen-qa-check/check.py",
+      "identifier": "test-fault",
+      "line_text": "hits.append((path, line_no, \"structural:recipe-test-fault\"))",
+      "max_hits": 1,
+      "reason": "Checker emits structural:recipe-test-fault hit ids."
+    },
+    {
+      "path": "tests/frozen-qa-check/check.py",
+      "identifier": "--features",
+      "line_text": "if \"--features\" in line and \"--features\" in structural[\"recipe_forbidden\"]:",
+      "max_hits": 2,
+      "reason": "Checker structural scan refuses Cargo feature switches in packaging recipes."
     }
   ],
   "named_blocks": []

@@ -29,7 +29,7 @@ import re
 import subprocess
 import sys
 
-CHECKER_VERSION = "1.0.0"
+CHECKER_VERSION = "1.1.0"
 GIT_BIN = "/usr/bin/git"
 GIT_ENV = {
     "PATH": "/usr/bin:/bin",
@@ -42,6 +42,7 @@ GIT_ENV = {
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST_PATH = os.path.join(HERE, "identifiers.json")
+KNOWN_KINDS = ("literal", "regex")
 
 
 class CheckError(Exception):
@@ -67,12 +68,20 @@ def run_git(repo, args, stdin_bytes=b""):
     return proc.stdout
 
 
+def _require_keys(obj, keys, where):
+    for key in keys:
+        if key not in obj:
+            raise CheckError("%s missing %s" % (where, key))
+
+
 def load_manifest():
     try:
         with open(MANIFEST_PATH, "rb") as handle:
             manifest = json.loads(handle.read().decode("utf-8"))
     except (OSError, ValueError) as exc:
         raise CheckError("manifest unreadable (%s)" % exc.__class__.__name__)
+    if not isinstance(manifest, dict):
+        raise CheckError("manifest root must be an object")
     required = (
         "manifest_version",
         "identifiers",
@@ -83,18 +92,55 @@ def load_manifest():
         "line_allowances",
         "named_blocks",
     )
-    for key in required:
-        if key not in manifest:
-            raise CheckError("manifest missing key %s" % key)
-    ids = [entry["id"] for entry in manifest["identifiers"]]
+    _require_keys(manifest, required, "manifest")
+    if not isinstance(manifest["identifiers"], list) or not manifest["identifiers"]:
+        raise CheckError("manifest identifiers must be a non-empty list")
+    ids = []
+    for index, entry in enumerate(manifest["identifiers"]):
+        where = "identifiers[%d]" % index
+        if not isinstance(entry, dict):
+            raise CheckError("%s must be an object" % where)
+        _require_keys(entry, ("id", "kind", "pattern"), where)
+        if entry["kind"] not in KNOWN_KINDS:
+            raise CheckError("%s kind unknown" % where)
+        if not isinstance(entry["id"], str) or not entry["id"]:
+            raise CheckError("%s id must be a non-empty string" % where)
+        if not isinstance(entry["pattern"], str) or not entry["pattern"]:
+            raise CheckError("%s pattern must be a non-empty string" % where)
+        ids.append(entry["id"])
     if len(ids) != len(set(ids)):
         raise CheckError("manifest has duplicate identifier ids")
-    for rule in manifest["line_allowances"]:
-        for key in ("path", "identifier", "line_text", "max_hits"):
-            if key not in rule:
-                raise CheckError("line_allowances entry missing %s" % key)
-        if rule["identifier"] not in ids:
-            raise CheckError("line_allowances names an identifier that is not in the manifest")
+    id_set = set(ids)
+
+    for index, rule in enumerate(manifest["exact_allowances"]):
+        where = "exact_allowances[%d]" % index
+        if not isinstance(rule, dict):
+            raise CheckError("%s must be an object" % where)
+        _require_keys(rule, ("path", "identifier", "max_hits"), where)
+        if rule["identifier"] not in id_set:
+            raise CheckError("%s names an identifier that is not in the manifest" % where)
+        try:
+            max_hits = int(rule["max_hits"])
+        except (TypeError, ValueError):
+            raise CheckError("%s max_hits must be an integer" % where)
+        if max_hits < 0:
+            raise CheckError("%s max_hits must be >= 0" % where)
+
+    for index, rule in enumerate(manifest["line_allowances"]):
+        where = "line_allowances[%d]" % index
+        if not isinstance(rule, dict):
+            raise CheckError("%s must be an object" % where)
+        _require_keys(rule, ("path", "identifier", "line_text", "max_hits"), where)
+        if rule["identifier"] not in id_set:
+            raise CheckError("%s names an identifier that is not in the manifest" % where)
+        try:
+            max_hits = int(rule["max_hits"])
+        except (TypeError, ValueError):
+            raise CheckError("%s max_hits must be an integer" % where)
+        if max_hits < 0:
+            raise CheckError("%s max_hits must be >= 0" % where)
+        if not isinstance(rule["line_text"], str):
+            raise CheckError("%s line_text must be a string" % where)
     return manifest
 
 
@@ -112,7 +158,10 @@ def compile_identifiers(manifest):
             regex = entry["pattern"]
         else:
             raise CheckError("manifest identifier kind unknown")
-        compiled.append((entry["id"], re.compile(regex)))
+        try:
+            compiled.append((entry["id"], re.compile(regex)))
+        except re.error as exc:
+            raise CheckError("manifest identifier %s regex error (%s)" % (entry["id"], exc))
     return compiled
 
 
@@ -148,8 +197,17 @@ def read_blobs(repo, oids):
         pos = eol + 1
         if len(header) != 3 or header[0].decode("ascii") != oid or header[1] != b"blob":
             raise CheckError("object is not a readable blob")
-        size = int(header[2])
+        try:
+            size = int(header[2])
+        except ValueError:
+            raise CheckError("cat-file size is not an integer")
+        if size < 0:
+            raise CheckError("cat-file size is negative")
+        if pos + size + 1 > len(raw):
+            raise CheckError("cat-file output truncated")
         blobs[oid] = raw[pos:pos + size]
+        if raw[pos + size:pos + size + 1] != b"\n":
+            raise CheckError("cat-file blob missing trailing newline")
         pos += size + 1
     return blobs
 
@@ -261,7 +319,19 @@ def structural_hits(path, text, manifest):
 
 
 def parse_ls_tree_paths(entries):
-    return [(oid, path) for _mode, typ, oid, path in entries if typ == "blob"]
+    """Return (oid, path) for regular file blobs only.
+
+    Fail closed on gitlinks (160000 commit), symlinks (120000), and any other
+    non-regular tree entry. Silent skip would hide QA code behind a submodule.
+    """
+    blob_items = []
+    for mode, typ, oid, path in entries:
+        if typ != "blob" or mode == "120000":
+            raise CheckError("unsupported tree entry %s %s %s" % (mode, typ, path))
+        if mode not in ("100644", "100755"):
+            raise CheckError("unsupported tree entry %s %s %s" % (mode, typ, path))
+        blob_items.append((oid, path))
+    return blob_items
 
 
 def scan(repo, commit_arg):
@@ -277,7 +347,10 @@ def scan(repo, commit_arg):
     blobs = read_blobs(repo, [oid for oid, _path in blob_items])
     hits = []
     for oid, path in blob_items:
-        text = blobs[oid].decode("utf-8", errors="replace")
+        data = blobs[oid]
+        if b"\x00" in data:
+            raise CheckError("binary blob contains NUL: %s" % path)
+        text = data.decode("utf-8", errors="replace")
         if allowed_location(path, manifest) is None:
             hits.extend(scan_text(path, text, compiled, manifest))
         hits.extend(structural_hits(path, text, manifest))

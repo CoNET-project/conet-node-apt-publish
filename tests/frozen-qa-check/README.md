@@ -12,6 +12,8 @@ Design:
 - Identifiers and their sources are in `identifiers.json` (`manifest_version`).
 - This repository has no Rust. There are no `cfg(test)` / `cfg(feature =
   "test-fault")` gates.
+- Non-blob tree entries (gitlink `160000`) and symlinks (`120000`) fail closed
+  with exit status 2. Binary blobs containing NUL also fail closed.
 
 ## Usage
 
@@ -28,32 +30,40 @@ Exit status: `0` = no hits, `1` = one or more hits, `2` = usage or git error.
 Output: a header line, one `HIT <file>:<line> <identifier>` line per hit (no
 line contents), and a `RESULT PASS|FAIL` line.
 
-## Identifiers (manifest 1.0.0)
+## Identifiers (manifest 1.1.0)
 
 | id | kind | Why |
 |---|---|---|
 | `test-fault` | literal | Cargo feature name; guest refuse lines and packaging must not enable it |
 | `test fixtures` | literal | Product README states this tree has none |
 | `--insecure-dev-keys` | literal | Blueprint conet-node; must not appear in publish scripts |
-| `CONET_PRESTART_` | literal | Brief: prestart QA env prefix must not leak here |
+| `CONET_PRESTART_` | regex | Pattern `CONET_PRESTART_[A-Za-z0-9_]*`; prestart QA env must not leak here |
 | `FIXME-QA` | literal | Synthetic QA marker |
 | `TEST_HOOK_FLAGS` | literal | Blueprint test-override table name |
 | `--features` | literal | Cargo features switch; packaging recipes must not pass it |
 
 ## Allowed forms (the only exemptions)
 
-1. **exact_allowances**: one file path, one identifier, and a `max_hits` count.
-   Used for this checker directory (`tests/frozen-qa-check/*`) and for
-   `tools/gen-sha256sums.*`. Path and identifier only; no content binding.
+1. **exact_allowances**: one file path, one identifier, and a `max_hits` count
+   equal to the actual hit count (zero slack). Used for this checker directory
+   (`tests/frozen-qa-check/identifiers.json` and `README.md`) where listing
+   every self-hit as `line_text` would multiply identifiers inside the
+   manifest. Path and identifier only; no content binding.
 2. **line_allowances**: one file path, one identifier, one exact stripped
    `line_text`, and `max_hits`. Compared by sha256 of stripped text. A changed
-   line stops the allowance.
+   line stops the allowance. Used for product refuse lines and for
+   `tests/frozen-qa-check/check.py` structural scan lines.
 3. **Structural** (packaging only): `debian/rules` must not contain `--features`
    or `test-fault`. Reported as `structural:recipe-features` /
    `structural:recipe-test-fault`.
 
 **Not allowed:** excluding the whole `tests/frozen-qa-check/` directory from the
 scan. The checker scans itself; only the pin forms above exempt hits.
+
+SHA256 coverage for the checker and generator lives in the repository-root
+`SHA256SUMS` file, produced by `python3 -I tools/gen-sha256sums.py` (or
+`bash tools/gen-sha256sums.sh`). That generator is not exempted here by
+`exact_allowances`; it is covered only by the sums file.
 
 ## Product line_allowances (baseline 891958e3)
 
@@ -72,4 +82,4 @@ fixtures. Changing the line text removes the allowance.
 
 Adapted from conet-node `tests/frozen-qa-check/` (shell/py subset only; Rust
 gates omitted). Selftest and negative fixtures live outside this repository
-under the APT-CHK1 task directory.
+under the APT-CHK task directory.
