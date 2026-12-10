@@ -16,10 +16,13 @@ Design:
 ## Usage
 
 ```bash
-/usr/bin/python3 -I tests/frozen-qa-check/check.py \
+python3 -I tests/frozen-qa-check/check.py \
   --repo /path/to/conet-node-apt-publish \
   --commit <40-hex-or-abbrev>
 ```
+
+Do not rely on the executable bit. Prefer the interpreter form above (or
+`bash tools/gen-sha256sums.sh` for the sums wrapper).
 
 Exit status: `0` = no hits, `1` = one or more hits, `2` = usage or git error.
 Output: a header line, one `HIT <file>:<line> <identifier>` line per hit (no

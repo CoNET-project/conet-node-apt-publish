@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate or check SHA256SUMS for the eight release scripts.
+"""Generate or check SHA256SUMS for release scripts plus frozen-qa tooling.
 
 Coverage (tracked paths only, sorted by path, excludes SHA256SUMS itself):
 
@@ -11,16 +11,22 @@ Coverage (tracked paths only, sorted by path, excludes SHA256SUMS itself):
     host/seal-source.py
     host/stage-and-build.sh
     publish/stage-apt-pages.sh
+    tests/frozen-qa-check/README.md
+    tests/frozen-qa-check/check.py
+    tests/frozen-qa-check/identifiers.json
+    tools/gen-sha256sums.py
+    tools/gen-sha256sums.sh
 
 Matches the historical hand-maintained SHA256SUMS layout (sha256 + two spaces +
-path). Does not rewrite the in-repo SHA256SUMS unless --write is passed; APT-CHK1
-only uses --check / stdout dry-run.
+path), extended in APT-CHK2 to include the frozen-qa checker and this generator.
+Does not rewrite the in-repo SHA256SUMS unless --write is passed.
 
 Usage:
 
-    /usr/bin/python3 -I tools/gen-sha256sums.py --repo <repo> [--commit HEAD]
-    /usr/bin/python3 -I tools/gen-sha256sums.py --repo <repo> --check
-    /usr/bin/python3 -I tools/gen-sha256sums.py --repo <repo> --write   # APT-CHK2
+    python3 -I tools/gen-sha256sums.py --repo <repo> [--commit HEAD]
+    python3 -I tools/gen-sha256sums.py --repo <repo> --check
+    python3 -I tools/gen-sha256sums.py --repo <repo> --write
+    bash tools/gen-sha256sums.sh --check
 
 Reads committed blobs when --commit is set; otherwise reads the working tree
 files (for local dry-run against a dirty tree).
@@ -52,6 +58,11 @@ COVERED = (
     "host/seal-source.py",
     "host/stage-and-build.sh",
     "publish/stage-apt-pages.sh",
+    "tests/frozen-qa-check/README.md",
+    "tests/frozen-qa-check/check.py",
+    "tests/frozen-qa-check/identifiers.json",
+    "tools/gen-sha256sums.py",
+    "tools/gen-sha256sums.sh",
 )
 SUMS_NAME = "SHA256SUMS"
 

@@ -3,7 +3,7 @@
 
 Usage (run with -I, standard library only):
 
-    /usr/bin/python3 -I tests/frozen-qa-check/check.py --repo <git-repo> --commit <sha>
+    python3 -I tests/frozen-qa-check/check.py --repo <git-repo> --commit <sha>
 
 The checker reads only committed objects of the requested commit (git ls-tree
 and git cat-file --batch). It never reads the working tree or any built
