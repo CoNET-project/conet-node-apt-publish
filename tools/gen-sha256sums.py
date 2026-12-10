@@ -185,6 +185,7 @@ def main(argv=None):
         if existing_bytes != generated_bytes:
             sys.stdout.write("SHA256SUMS: MISMATCH\n")
             sys.stdout.write("--- existing\n")
+            sys.stdout.flush()
             sys.stdout.buffer.write(existing_bytes)
             if not existing_bytes.endswith(b"\n"):
                 sys.stdout.write("\n")

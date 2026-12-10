@@ -1,7 +1,7 @@
 {
-  "manifest_version": "1.1.0",
-  "scope": "conet-node-apt-publish shell/Python release scripts at one commit. Frozen-source scan; not a build. No Rust gates.",
-  "change_rule": "Add or change an entry in the same commit that introduces a new QA code type. Never rename, split or move an identifier to pass the check. Self-exemption for tests/frozen-qa-check uses exact_allowances / line_allowances only; the directory is not path-excluded. exact_allowances max_hits must equal the actual hit count (zero slack).",
+  "manifest_version": "1.2.0",
+  "scope": "conet-node-apt-publish shell/Python release scripts at one commit. Frozen-source scan; not a build. No Rust gates. Manifest 1.2.0 adds eight Neon S4 shell/APT identifier classes.",
+  "change_rule": "Add or change an entry in the same commit that introduces a new QA code type. Never rename, split or move an identifier to pass the check. Self-exemption for tests/frozen-qa-check uses exact_allowances / line_allowances only; the directory is not path-excluded. exact_allowances max_hits must equal the actual hit count (zero slack). Class-2 --skip hits on publish/stage-apt-pages.sh have no product allowances (c9 APT-CHK5).",
   "identifiers": [
     {
       "id": "test-fault",
@@ -44,6 +44,198 @@
       "kind": "literal",
       "pattern": "--features",
       "source": "Structural recipe forbidden token (debian/rules / packaging). Also scanned as an identifier so non-recipe scripts that pass Cargo features are counted unless allowed."
+    },
+    {
+      "id": "QA_ENV_MARK",
+      "kind": "regex",
+      "pattern": "\\b[A-Z][A-Z0-9_]*QA_[A-Z0-9_]+\\b",
+      "source": "S4 class 1 (Neon): global QA env / constant markers such as FOO_QA_BAR."
+    },
+    {
+      "id": "qaCamelMark",
+      "kind": "regex",
+      "pattern": "\\bqa[A-Z_][A-Za-z0-9_]*\\b",
+      "source": "S4 class 1 (Neon): camelCase qa* identifiers such as qaHook."
+    },
+    {
+      "id": "@qa-",
+      "kind": "regex",
+      "pattern": "@qa-",
+      "source": "S4 class 1 (Neon): @qa- annotation / attribute marker."
+    },
+    {
+      "id": "--skip-flag",
+      "kind": "regex",
+      "pattern": "--skip-[a-z-]+",
+      "source": "S4 class 2 (Neon): skip switches such as --skip-signature-check. Product hits on stage-apt-pages.sh are intentional FAIL (no allowances)."
+    },
+    {
+      "id": "--no-verify",
+      "kind": "literal",
+      "pattern": "--no-verify",
+      "source": "S4 class 2 (Neon): generic no-verify switch."
+    },
+    {
+      "id": "SKIP_VERIFY_FAMILY",
+      "kind": "regex",
+      "pattern": "\\b(SKIP_VERIFY|SKIP_SHA|SKIP_CHECK|SKIP_PREFLIGHT|NO_VERIFY|ALLOW_DIRTY|BYPASS_[A-Z0-9_]+)\\b",
+      "source": "S4 class 2 (Neon): uppercase skip / bypass / dirty-allow env family."
+    },
+    {
+      "id": "--allow-unauthenticated",
+      "kind": "literal",
+      "pattern": "--allow-unauthenticated",
+      "source": "S4 class 3 (Neon): apt unauthenticated install switch."
+    },
+    {
+      "id": "--allow-insecure-repositories",
+      "kind": "literal",
+      "pattern": "--allow-insecure-repositories",
+      "source": "S4 class 3 (Neon): apt insecure repository switch."
+    },
+    {
+      "id": "Acquire::AllowInsecureRepositories",
+      "kind": "literal",
+      "pattern": "Acquire::AllowInsecureRepositories",
+      "source": "S4 class 3 (Neon): apt.conf insecure repositories knob."
+    },
+    {
+      "id": "AllowUnauthenticated",
+      "kind": "literal",
+      "pattern": "AllowUnauthenticated",
+      "source": "S4 class 3 (Neon): apt AllowUnauthenticated knob."
+    },
+    {
+      "id": "[trusted=yes]",
+      "kind": "literal",
+      "pattern": "[trusted=yes]",
+      "source": "S4 class 3 (Neon): sources.list trusted=yes override."
+    },
+    {
+      "id": "http://",
+      "kind": "regex",
+      "pattern": "http://",
+      "source": "S4 class 4 (Neon): cleartext http URL scheme (product scripts require https)."
+    },
+    {
+      "id": "localhost",
+      "kind": "regex",
+      "pattern": "\\blocalhost\\b",
+      "source": "S4 class 4 (Neon): localhost test/mock endpoint."
+    },
+    {
+      "id": "loopback-addr",
+      "kind": "regex",
+      "pattern": "\\b127\\.0\\.0\\.1\\b|\\b0\\.0\\.0\\.0\\b|\\b::1\\b",
+      "source": "S4 class 4 (Neon): loopback / wildcard bind addresses."
+    },
+    {
+      "id": "curl-k-insecure",
+      "kind": "regex",
+      "pattern": "(?<![A-Za-z0-9_-])(?:-k|--insecure)(?![A-Za-z0-9_-])",
+      "source": "S4 class 5 (Neon): curl -k / --insecure. Lookaround avoids matching --insecure-dev-keys."
+    },
+    {
+      "id": "verify=False",
+      "kind": "regex",
+      "pattern": "verify\\s*=\\s*False",
+      "source": "S4 class 5 (Neon): Python TLS verify disabled."
+    },
+    {
+      "id": "CERT_NONE",
+      "kind": "literal",
+      "pattern": "CERT_NONE",
+      "source": "S4 class 5 (Neon): ssl CERT_NONE."
+    },
+    {
+      "id": "check_hostname=False",
+      "kind": "regex",
+      "pattern": "check_hostname\\s*=\\s*False",
+      "source": "S4 class 5 (Neon): ssl check_hostname disabled."
+    },
+    {
+      "id": "set-x-xtrace",
+      "kind": "regex",
+      "pattern": "(?m)(?:^|[;&|]\\s*)set\\s+-[A-Za-z]*x\\b|set\\s+-o\\s+xtrace",
+      "source": "S4 class 6 (Neon): shell xtrace (set -x / set -o xtrace)."
+    },
+    {
+      "id": "DEBUG_STUB_FAMILY",
+      "kind": "regex",
+      "pattern": "\\b(DEBUG|DRY_RUN|FAKE_[A-Z0-9_]+|MOCK_[A-Z0-9_]+|STUB_[A-Z0-9_]+)\\b",
+      "source": "S4 class 6 (Neon): debug / dry-run / fake / mock / stub env names."
+    },
+    {
+      "id": "--dry-run",
+      "kind": "literal",
+      "pattern": "--dry-run",
+      "source": "S4 class 6 (Neon): dry-run CLI switch."
+    },
+    {
+      "id": "--test-mode",
+      "kind": "literal",
+      "pattern": "--test-mode",
+      "source": "S4 class 6 (Neon): test-mode CLI switch."
+    },
+    {
+      "id": "--qa-mode",
+      "kind": "literal",
+      "pattern": "--qa-mode",
+      "source": "S4 class 6 (Neon): qa-mode CLI switch."
+    },
+    {
+      "id": "--trust-model-always",
+      "kind": "regex",
+      "pattern": "--trust-model\\s+always",
+      "source": "S4 class 7 (Neon): gpg trust-model always."
+    },
+    {
+      "id": "gpg-quick-gen-key",
+      "kind": "regex",
+      "pattern": "gpg\\s+--quick-gen-key",
+      "source": "S4 class 7 (Neon): temporary gpg key generation."
+    },
+    {
+      "id": "gpg-batch-gen-key",
+      "kind": "regex",
+      "pattern": "--batch.*--gen-key",
+      "source": "S4 class 7 (Neon): batch gpg gen-key."
+    },
+    {
+      "id": "test-dev-dummy-key",
+      "kind": "regex",
+      "pattern": "\\b(test|dev|dummy)[-_]?key\\b",
+      "source": "S4 class 7 (Neon): test/dev/dummy key wording (does not match insecure-dev-keys)."
+    },
+    {
+      "id": "git-push",
+      "kind": "regex",
+      "pattern": "\\bgit\\s+push\\b",
+      "source": "S4 class 7 (Neon): git push (publish scripts must never push)."
+    },
+    {
+      "id": "--all-features",
+      "kind": "literal",
+      "pattern": "--all-features",
+      "source": "S4 class 8 (Neon): Cargo all-features bypass."
+    },
+    {
+      "id": "--no-default-features",
+      "kind": "literal",
+      "pattern": "--no-default-features",
+      "source": "S4 class 8 (Neon): Cargo no-default-features switch."
+    },
+    {
+      "id": "RUSTFLAGS",
+      "kind": "literal",
+      "pattern": "RUSTFLAGS",
+      "source": "S4 class 8 (Neon): RUSTFLAGS override."
+    },
+    {
+      "id": "CARGO_UNSTABLE",
+      "kind": "literal",
+      "pattern": "CARGO_UNSTABLE",
+      "source": "S4 class 8 (Neon): CARGO_UNSTABLE_* family stem."
     }
   ],
   "allowed_locations": [],
@@ -63,21 +255,99 @@
   "exact_allowances": [
     {
       "path": "tests/frozen-qa-check/identifiers.json",
-      "identifier": "test-fault",
-      "max_hits": 29,
-      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test-fault): exact max_hits=29 (zero slack; content not bound; see README)"
+      "identifier": "--all-features",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--all-features): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
-      "identifier": "test fixtures",
+      "identifier": "--allow-insecure-repositories",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--allow-insecure-repositories): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--allow-unauthenticated",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--allow-unauthenticated): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--dry-run",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--dry-run): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--features",
       "max_hits": 10,
-      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test fixtures): exact max_hits=10 (zero slack; content not bound; see README)"
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--features): exact max_hits=10 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "--insecure-dev-keys",
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--insecure-dev-keys): exact max_hits=7 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--no-default-features",
       "max_hits": 6,
-      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--insecure-dev-keys): exact max_hits=6 (zero slack; content not bound; see README)"
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--no-default-features): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--no-verify",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--no-verify): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--qa-mode",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--qa-mode): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--skip-flag",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--skip-flag): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "--test-mode",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--test-mode): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "@qa-",
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (@qa-): exact max_hits=7 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "Acquire::AllowInsecureRepositories",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (Acquire::AllowInsecureRepositories): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "AllowUnauthenticated",
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (AllowUnauthenticated): exact max_hits=7 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "CARGO_UNSTABLE",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (CARGO_UNSTABLE): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "CERT_NONE",
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (CERT_NONE): exact max_hits=7 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
@@ -87,9 +357,33 @@
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "DEBUG_STUB_FAMILY",
+      "max_hits": 2,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (DEBUG_STUB_FAMILY): exact max_hits=2 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "FIXME-QA",
       "max_hits": 6,
       "reason": "self-pin for tests/frozen-qa-check/identifiers.json (FIXME-QA): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "QA_ENV_MARK",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (QA_ENV_MARK): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "RUSTFLAGS",
+      "max_hits": 7,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (RUSTFLAGS): exact max_hits=7 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "SKIP_VERIFY_FAMILY",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (SKIP_VERIFY_FAMILY): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
@@ -99,27 +393,183 @@
     },
     {
       "path": "tests/frozen-qa-check/identifiers.json",
-      "identifier": "--features",
-      "max_hits": 10,
-      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (--features): exact max_hits=10 (zero slack; content not bound; see README)"
+      "identifier": "[trusted=yes]",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json ([trusted=yes]): exact max_hits=6 (zero slack; content not bound; see README)"
     },
     {
-      "path": "tests/frozen-qa-check/README.md",
-      "identifier": "test-fault",
-      "max_hits": 12,
-      "reason": "self-pin for tests/frozen-qa-check/README.md (test-fault): exact max_hits=12 (zero slack; content not bound; see README)"
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "check_hostname=False",
+      "max_hits": 5,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (check_hostname=False): exact max_hits=5 (zero slack; content not bound; see README)"
     },
     {
-      "path": "tests/frozen-qa-check/README.md",
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "curl-k-insecure",
+      "max_hits": 4,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (curl-k-insecure): exact max_hits=4 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "git-push",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (git-push): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "gpg-batch-gen-key",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (gpg-batch-gen-key): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "http://",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (http://): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "localhost",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (localhost): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "loopback-addr",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (loopback-addr): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "qaCamelMark",
+      "max_hits": 6,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (qaCamelMark): exact max_hits=6 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "set-x-xtrace",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (set-x-xtrace): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
       "identifier": "test fixtures",
-      "max_hits": 3,
-      "reason": "self-pin for tests/frozen-qa-check/README.md (test fixtures): exact max_hits=3 (zero slack; content not bound; see README)"
+      "max_hits": 10,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test fixtures): exact max_hits=10 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "test-dev-dummy-key",
+      "max_hits": 5,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test-dev-dummy-key): exact max_hits=5 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "test-fault",
+      "max_hits": 29,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (test-fault): exact max_hits=29 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/identifiers.json",
+      "identifier": "verify=False",
+      "max_hits": 5,
+      "reason": "self-pin for tests/frozen-qa-check/identifiers.json (verify=False): exact max_hits=5 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--all-features",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--all-features): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--allow-insecure-repositories",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--allow-insecure-repositories): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--allow-unauthenticated",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--allow-unauthenticated): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--dry-run",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--dry-run): exact max_hits=1 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
       "identifier": "--features",
+      "max_hits": 3,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--features): exact max_hits=3 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--insecure-dev-keys",
       "max_hits": 2,
-      "reason": "self-pin for tests/frozen-qa-check/README.md (--features): exact max_hits=2 (zero slack; content not bound; see README)"
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--insecure-dev-keys): exact max_hits=2 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--no-default-features",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--no-default-features): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--no-verify",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--no-verify): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--qa-mode",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--qa-mode): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--skip-flag",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--skip-flag): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "--test-mode",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (--test-mode): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "@qa-",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (@qa-): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "Acquire::AllowInsecureRepositories",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (Acquire::AllowInsecureRepositories): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "AllowUnauthenticated",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (AllowUnauthenticated): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "CARGO_UNSTABLE",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (CARGO_UNSTABLE): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "CERT_NONE",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (CERT_NONE): exact max_hits=1 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
@@ -129,21 +579,75 @@
     },
     {
       "path": "tests/frozen-qa-check/README.md",
-      "identifier": "--insecure-dev-keys",
-      "max_hits": 1,
-      "reason": "self-pin for tests/frozen-qa-check/README.md (--insecure-dev-keys): exact max_hits=1 (zero slack; content not bound; see README)"
-    },
-    {
-      "path": "tests/frozen-qa-check/README.md",
       "identifier": "FIXME-QA",
       "max_hits": 1,
       "reason": "self-pin for tests/frozen-qa-check/README.md (FIXME-QA): exact max_hits=1 (zero slack; content not bound; see README)"
     },
     {
       "path": "tests/frozen-qa-check/README.md",
+      "identifier": "RUSTFLAGS",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (RUSTFLAGS): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
       "identifier": "TEST_HOOK_FLAGS",
       "max_hits": 1,
       "reason": "self-pin for tests/frozen-qa-check/README.md (TEST_HOOK_FLAGS): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "[trusted=yes]",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md ([trusted=yes]): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "check_hostname=False",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (check_hostname=False): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "http://",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (http://): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "localhost",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (localhost): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "qaCamelMark",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (qaCamelMark): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "test fixtures",
+      "max_hits": 3,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (test fixtures): exact max_hits=3 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "test-dev-dummy-key",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (test-dev-dummy-key): exact max_hits=1 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "test-fault",
+      "max_hits": 12,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (test-fault): exact max_hits=12 (zero slack; content not bound; see README)"
+    },
+    {
+      "path": "tests/frozen-qa-check/README.md",
+      "identifier": "verify=False",
+      "max_hits": 1,
+      "reason": "self-pin for tests/frozen-qa-check/README.md (verify=False): exact max_hits=1 (zero slack; content not bound; see README)"
     }
   ],
   "line_allowances": [
