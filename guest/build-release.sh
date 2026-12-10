@@ -33,7 +33,6 @@ Usage: build-release.sh [options]
   --script-dir DIR             directory with the guest scripts (required)
   --expect-sha256 NAME=H        expected digest of a guest script; repeat per script (required)
   --replaces VERSION            version the new package must sort above (required)
-  --mode MODE                   VALIDATION-ONLY or FORMAL (required)
   --target TRIPLE               default x86_64-unknown-linux-gnu
 USAGE
 }
@@ -51,7 +50,6 @@ RUSTUP_HOME_DIR=""
 OUT_DIR=""
 SCRIPT_DIR=""
 REPLACES=""
-MODE=""
 TARGET="x86_64-unknown-linux-gnu"
 CROSS_CC="x86_64-linux-gnu-gcc"
 CROSS_CXX="x86_64-linux-gnu-g++"
@@ -76,7 +74,6 @@ while [ $# -gt 0 ]; do
     --script-dir) SCRIPT_DIR="${2:-}"; shift 2 ;;
     --expect-sha256) SCRIPT_PAIRS[${#SCRIPT_PAIRS[@]}]="${2:-}"; shift 2 ;;
     --replaces) REPLACES="${2:-}"; shift 2 ;;
-    --mode) MODE="${2:-}"; shift 2 ;;
     --target) TARGET="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; echo "unknown argument: $1" >&2; exit 2 ;;
@@ -92,7 +89,6 @@ fail_args() {
 [ -n "$EXPECT_BUNDLE" ] && [ -n "$EXPECT_COMMIT" ] && [ -n "$EXPECT_TREE" ] || fail_args "expected commit, tree and bundle digests are required"
 [ -n "$EXPECT_LOCK" ] && [ -n "$EXPECT_LSTREE" ] && [ -n "$EXPECT_CRATES" ] || fail_args "expected lock, ls-tree and crate count are required"
 [ -n "$REPLACES" ] || fail_args "--replaces is required"
-case "$MODE" in VALIDATION-ONLY|FORMAL) ;; *) fail_args "--mode must be VALIDATION-ONLY or FORMAL" ;; esac
 [ -d "$SCRIPT_DIR" ] || fail_args "--script-dir not found"
 [ "${#SCRIPT_PAIRS[@]}" -ge 1 ] || fail_args "at least one --expect-sha256 NAME=H is required"
 for p in "$CLONE_DIR" "$CARGO_HOME_DIR" "$RUSTUP_HOME_DIR" "$OUT_DIR"; do
@@ -130,7 +126,7 @@ clean_env() {
     "$@"
 }
 
-step "start mode=$MODE target=$TARGET"
+step "start target=$TARGET"
 
 # ---- 1. inputs and guest scripts --------------------------------------------------
 for pair in "${SCRIPT_PAIRS[@]}"; do
@@ -364,7 +360,7 @@ step "package_extracted_elf_matches=$MATCHES/2"
 
 # ---- 10. BUILD-RECORD-EXT.json -----------------------------------------------------------------
 python3 -I - "$OUT_DIR/BUILD-RECORD-EXT.json" \
-  "mode=$MODE" \
+  "mode=FORMAL" \
   "commit=$EXPECT_COMMIT" \
   "tree=$EXPECT_TREE" \
   "cargo_lock_sha256=$EXPECT_LOCK" \
@@ -417,5 +413,5 @@ flat["elf"] = elfs
 out_path.write_text(json.dumps(flat, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 print("BUILD-RECORD-EXT.json written")
 PY
-step "build_record_ext=written mode=$MODE"
-step "RESULT PASS mode=$MODE version=$VERSION deb=$DEB_NAME"
+step "build_record_ext=written"
+step "RESULT PASS version=$VERSION deb=$DEB_NAME"

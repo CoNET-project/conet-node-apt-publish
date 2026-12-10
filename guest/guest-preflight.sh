@@ -8,7 +8,8 @@
 # Usage:
 #   guest-preflight.sh --script-dir DIR --out-dir DIR --env-manifest FILE \
 #     --cargo-home DIR --rustup-home DIR --source-commit SHA \
-#     [--expect-sha256 NAME=HEX]... [--probe-url URL]... [--expect-guest-arch ARCH]
+#     --probe-url URL [--probe-url URL]... [--expect-sha256 NAME=HEX]... [--expect-guest-arch ARCH]
+# At least one --probe-url is required. The egress probe always runs.
 set -uo pipefail
 
 SCRIPT_DIR=""
@@ -50,6 +51,7 @@ done
 [ -f "$ENV_MANIFEST" ] || { echo "--env-manifest missing" >&2; exit 2; }
 [ -d "$CARGO_HOME_DIR" ] || { echo "--cargo-home missing" >&2; exit 2; }
 [ -d "$RUSTUP_HOME_DIR" ] || { echo "--rustup-home missing" >&2; exit 2; }
+[ "${#PROBE_URLS[@]}" -ge 1 ] || { echo "--probe-url required" >&2; exit 2; }
 
 export CARGO_HOME="$CARGO_HOME_DIR"
 export RUSTUP_HOME="$RUSTUP_HOME_DIR"
@@ -112,19 +114,17 @@ else
   fi
 fi
 
-if [ "${#PROBE_URLS[@]}" -gt 0 ]; then
-  command -v curl >/dev/null 2>&1 || fail "curl_missing"
-  for url in "${PROBE_URLS[@]}"; do
-    if curl_err=$(curl --max-time 5 -sS -o /dev/null "$url" 2>&1); then
-      fail "egress_probe_reached"
-      emit "egress_probe_reached_url=$url"
-    else
-      rc=$?
-      clean_err=$(printf '%s' "$curl_err" | tr '\r\n\t' '   ')
-      emit "egress_probe_refused url=$url rc=$rc output=$clean_err"
-    fi
-  done
-fi
+command -v curl >/dev/null 2>&1 || fail "curl_missing"
+for url in "${PROBE_URLS[@]}"; do
+  if curl_err=$(curl --max-time 5 -sS -o /dev/null "$url" 2>&1); then
+    fail "egress_probe_reached"
+    emit "egress_probe_reached_url=$url"
+  else
+    rc=$?
+    clean_err=$(printf '%s' "$curl_err" | tr '\r\n\t' '   ')
+    emit "egress_probe_refused url=$url rc=$rc output=$clean_err"
+  fi
+done
 
 # ---- toolchain -------------------------------------------------------------------------
 RUSTC_VV=$(rustc -vV 2>&1) || RUSTC_VV=""

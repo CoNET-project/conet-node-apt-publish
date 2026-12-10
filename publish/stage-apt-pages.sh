@@ -33,11 +33,11 @@ Usage:
       --out-dir DIR --repository-url URL --host-class TEXT --suite pilot|stable \
       [--init-from-stable] [--base-ref REF]
   stage-apt-pages.sh stage --repo DIR --deb FILE --signed-dir DIR --branch NAME \
-      (--keyring FILE | --skip-signature-check) --suite pilot|stable [--base-ref REF]
+      --keyring FILE --suite pilot|stable [--base-ref REF]
 
 --suite has no default: give pilot or stable. Default --base-ref origin/apt-pages
 --init-from-stable: only with --suite pilot, and only while dists/pilot is absent on the base ref.
-stage never pushes. Signature verification needs a PUBLIC keyring in binary (gpg) form.
+stage never pushes. --keyring (PUBLIC keyring in binary gpg form) is always required; gpgv always runs.
 USAGE
 }
 
@@ -327,7 +327,7 @@ PY
 }
 
 cmd_stage() {
-  local repo="" deb="" signed="" branch="" keyring="" skip_sig=0 base_ref="$DEFAULT_BASE_REF"
+  local repo="" deb="" signed="" branch="" keyring="" base_ref="$DEFAULT_BASE_REF"
   local suite=""
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -336,7 +336,6 @@ cmd_stage() {
       --signed-dir) signed="${2:-}"; shift 2 ;;
       --branch) branch="${2:-}"; shift 2 ;;
       --keyring) keyring="${2:-}"; shift 2 ;;
-      --skip-signature-check) skip_sig=1; shift ;;
       --suite) suite="${2:-}"; shift 2 ;;
       --base-ref) base_ref="${2:-}"; shift 2 ;;
       -h|--help) usage; exit 0 ;;
@@ -348,9 +347,8 @@ cmd_stage() {
   [ -f "$deb" ] || die "--deb file not found"
   [ -d "$signed" ] || die "--signed-dir not found"
   [ -n "$branch" ] || die "--branch is required"
-  if [ -z "$keyring" ] && [ "$skip_sig" -eq 0 ]; then
-    die "give --keyring (public keyring) or --skip-signature-check"
-  fi
+  [ -n "$keyring" ] || die "--keyring is required"
+  [ -f "$keyring" ] || die "--keyring file not found: $keyring"
 
   # 1. the repository must be clean and the branch must be new
   [ -z "$(git -C "$repo" status --porcelain)" ] || die "repository has local changes; refusing to stage"
@@ -461,13 +459,9 @@ PY
   esac
 
   # 3. signature check with the PUBLIC keyring only
-  if [ -n "$keyring" ]; then
-    gpgv --keyring "$keyring" "$signed/InRelease" >/dev/null 2>&1 || die "gpgv rejected InRelease"
-    gpgv --keyring "$keyring" "$signed/Release.gpg" "$signed/Release" >/dev/null 2>&1 || die "gpgv rejected Release.gpg"
-    echo "$PROG: gpgv verified InRelease and Release.gpg"
-  else
-    echo "$PROG: WARNING signature check skipped (--skip-signature-check); not for release use"
-  fi
+  gpgv --keyring "$keyring" "$signed/InRelease" >/dev/null 2>&1 || die "gpgv rejected InRelease"
+  gpgv --keyring "$keyring" "$signed/Release.gpg" "$signed/Release" >/dev/null 2>&1 || die "gpgv rejected Release.gpg"
+  echo "$PROG: gpgv verified InRelease and Release.gpg"
 
   # 4. expected change set: an index file is M when the base already has it, A otherwise.
   #    The .deb is A unless the same bytes are already in the shared pool (reuse=1).

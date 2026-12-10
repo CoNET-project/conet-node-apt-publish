@@ -33,10 +33,9 @@ Usage: stage-and-build.sh [options]
   --expect-script NAME=H        expected digest of a guest script; repeat for each script (required)
   --expect-crates N             number of locked registry crates (required)
   --replaces VERSION            version that the new package must sort above (required)
-  --mode MODE                   VALIDATION-ONLY or FORMAL (required)
-  --probe-url URL               https URL the guest must NOT reach; repeat for each URL (required in FORMAL mode)
+  --probe-url URL               https URL the guest must NOT reach; repeat for each URL (required at least once)
                                 passed to guest-preflight.sh; examples: https://crates.io/ and https://security.ubuntu.com/ubuntu/
-                                (allowed characters: A-Za-z0-9._~:/%+=-; VALIDATION-ONLY may omit it, which skips the egress probe)
+                                (allowed characters: A-Za-z0-9._~:/%+=-)
   --limactl PATH               limactl binary (default: $LIMACTL, else limactl on PATH)
 USAGE
 }
@@ -69,7 +68,6 @@ EXPECT_LSTREE=""
 EXPECT_BUNDLE=""
 EXPECT_CRATES=""
 REPLACES=""
-MODE=""
 PROBE_URLS=()
 LIMACTL="${LIMACTL:-limactl}"
 SCRIPT_PAIRS=()
@@ -94,7 +92,6 @@ while [ $# -gt 0 ]; do
     --expect-script) SCRIPT_PAIRS[${#SCRIPT_PAIRS[@]}]="${2:-}"; shift 2 ;;
     --expect-crates) EXPECT_CRATES="${2:-}"; shift 2 ;;
     --replaces) REPLACES="${2:-}"; shift 2 ;;
-    --mode) MODE="${2:-}"; shift 2 ;;
     --probe-url) PROBE_URLS[${#PROBE_URLS[@]}]="${2:-}"; shift 2 ;;
     --limactl) LIMACTL="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -111,14 +108,11 @@ done
 [ -n "$EXPECT_COMMIT" ] && [ -n "$EXPECT_TREE" ] && [ -n "$EXPECT_LOCK" ] && [ -n "$EXPECT_LSTREE" ] && [ -n "$EXPECT_BUNDLE" ] || die "expected digests are required"
 [ -n "$EXPECT_CRATES" ] && [ -n "$REPLACES" ] || die "--expect-crates and --replaces are required"
 [ "${#SCRIPT_PAIRS[@]}" -ge 1 ] || die "at least one --expect-script NAME=H is required"
-case "$MODE" in VALIDATION-ONLY|FORMAL) ;; *) die "--mode must be VALIDATION-ONLY or FORMAL" ;; esac
-if [ "${#PROBE_URLS[@]}" -gt 0 ]; then
-  for url in "${PROBE_URLS[@]}"; do
-    case "$url" in https://*) ;; *) die "--probe-url must be an https URL" ;; esac
-    case "$url" in *[!A-Za-z0-9._~:/%+=-]*) die "--probe-url contains characters outside A-Za-z0-9._~:/%+=-" ;; esac
-  done
-fi
-if [ "$MODE" = "FORMAL" ] && [ "${#PROBE_URLS[@]}" -eq 0 ]; then die "--probe-url is required in FORMAL mode"; fi
+[ "${#PROBE_URLS[@]}" -ge 1 ] || die "at least one --probe-url is required"
+for url in "${PROBE_URLS[@]}"; do
+  case "$url" in https://*) ;; *) die "--probe-url must be an https URL" ;; esac
+  case "$url" in *[!A-Za-z0-9._~:/%+=-]*) die "--probe-url contains characters outside A-Za-z0-9._~:/%+=-" ;; esac
+done
 for p in "$GUEST_ROOT" "$CLONE_DIR" "$CARGO_HOME_G" "$RUSTUP_HOME_G" "$ENV_MANIFEST_G"; do
   case "$p" in
     /*) ;;
@@ -197,21 +191,16 @@ record() {
 }
 
 : > "$RUN_RECORD"
-record "instance=$INSTANCE expect_commit=$EXPECT_COMMIT mode=$MODE"
+record "instance=$INSTANCE expect_commit=$EXPECT_COMMIT"
 for pair in "${SCRIPT_PAIRS[@]}"; do
   record "expect_script=$pair"
 done
 PROBE_ARGS=()
-if [ "${#PROBE_URLS[@]}" -gt 0 ]; then
-  for url in "${PROBE_URLS[@]}"; do
-    PROBE_ARGS[${#PROBE_ARGS[@]}]="--probe-url"
-    PROBE_ARGS[${#PROBE_ARGS[@]}]="$url"
-    record "probe_url=given url=$url (guest egress probe enabled)"
-  done
-else
-  echo "[host] warning: no --probe-url; the guest egress probe is skipped (default-route check still applies)" >&2
-  record "probe_url=absent (guest egress probe skipped)"
-fi
+for url in "${PROBE_URLS[@]}"; do
+  PROBE_ARGS[${#PROBE_ARGS[@]}]="--probe-url"
+  PROBE_ARGS[${#PROBE_ARGS[@]}]="$url"
+  record "probe_url=given url=$url (guest egress probe enabled)"
+done
 
 # ---- transfer ------------------------------------------------------------------
 BUNDLE_NAME=$(basename "$BUNDLE")
@@ -271,7 +260,6 @@ guest_exec bash "$GUEST_SCRIPTS/build-release.sh" \
   --script-dir "$GUEST_SCRIPTS" \
   --out-dir "$GUEST_OUT" \
   --replaces "$REPLACES" \
-  --mode "$MODE" \
   "${SCRIPT_ARGS[@]}" || BUILD_RC=$?
 record "build_release_rc=$BUILD_RC"
 

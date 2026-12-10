@@ -126,6 +126,7 @@ note "remote_ref=$REMOTE_REF head=$REMOTE_NOW unchanged=1"
 
 # ---- guest record cross-check --------------------------------------------------------
 EXT_MODE=$(grep -o '"mode": *"[^"]*"' "$HOST_OUT/BUILD-RECORD-EXT.json" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/')
+[ "$EXT_MODE" = "FORMAL" ] || die "BUILD-RECORD-EXT.json mode is '$EXT_MODE'; only FORMAL is allowed"
 note "build_mode=$EXT_MODE"
 note "export_result=PASS"
 echo "exported to $HOST_OUT"

@@ -23,7 +23,7 @@ no keys, no addresses and no test fixtures.
 1. Provision a guest once with `guest/provision-guest.sh`. This is the only networked step.
 2. Create and start a task guest with `host/guest-lifecycle.sh`.
 3. Seal a clean clone of the release commit with `host/seal-source.py`.
-4. Run `host/stage-and-build.sh`. It runs `guest-preflight.sh`, then `build-release.sh`. Pass `--probe-url` (https) once for each URL the guest must not reach. It is required in `FORMAL` mode, for example `https://crates.io/` and `https://security.ubuntu.com/ubuntu/`. The preflight writes each probe result to `BUILD-GUEST-PREFLIGHT.txt`, and a reachable URL fails the run. In `VALIDATION-ONLY` mode without it the probe is skipped and recorded in `HOST-RUN-RECORD.txt`.
+4. Run `host/stage-and-build.sh`. It runs `guest-preflight.sh`, then `build-release.sh`. Pass `--probe-url` (https) at least once for each URL the guest must not reach, for example `https://crates.io/` and `https://security.ubuntu.com/ubuntu/`. At least one `--probe-url` is always required. The preflight writes each probe result to `BUILD-GUEST-PREFLIGHT.txt`, and a reachable URL fails the run.
 5. Run `host/export-artifacts.sh` to export and cross-check the package.
 6. Stop and delete the task guest with `host/guest-lifecycle.sh`.
 7. For publication, run `publish/stage-apt-pages.sh prepare`, sign the output outside this repository, then run `publish/stage-apt-pages.sh stage` with the public keyring. Pass the same `--suite pilot` or `--suite stable` to both commands. `--suite` has no default. See Suites below.
@@ -40,12 +40,12 @@ no keys, no addresses and no test fixtures.
 ## Conventions
 
 - Hosts, users, ports, paths and digests are arguments. Expected digests come from the release record, not from files inside the bundle. Each guest step checks them again.
-- `--probe-url` may be repeated. Each value must be https and contain only `A-Za-z0-9._~:/%+=-`. It is required in `FORMAL` mode and optional in `VALIDATION-ONLY`. The guest preflight is a negative control: every probe URL must be refused for the run to pass, and each refusal is recorded in `BUILD-GUEST-PREFLIGHT.txt`. The default-route check applies either way.
+- `--probe-url` may be repeated and at least one is always required. Each value must be https and contain only `A-Za-z0-9._~:/%+=-`. The guest preflight is a negative control: every probe URL must be refused for the run to pass, and each refusal is recorded in `BUILD-GUEST-PREFLIGHT.txt`. The default-route check always applies.
 - The build phase has no network. Guest paths must be absolute and contain only `A-Za-z0-9._/+-`.
 - Build settings: `cargo build --release --locked --offline`, cross target only, no feature flags, an empty target directory, a cleared environment, and no path-remapping flags. `build_deb.py` runs with `--timestamp-version`.
 - Each build starts from a fresh clone at the same absolute path. A second build at the same path is a separate run.
 - The marker list used to scan the binaries is read from the project's `scripts/build_deb.py`, not copied here.
-- Outputs keep the `BUILD-RECORD.txt` format from `build_deb.py`. `BUILD-RECORD-EXT.json` adds the source, toolchain, environment and check results. `mode` is `VALIDATION-ONLY` or `FORMAL`. `stage` accepts only `FORMAL` builds.
+- Outputs keep the `BUILD-RECORD.txt` format from `build_deb.py`. `BUILD-RECORD-EXT.json` adds the source, toolchain, environment and check results. This repository keeps one formal build chain: `BUILD-RECORD-EXT.json` always records `mode=FORMAL`. Validation versus publication is separated by external process (`export-artifacts`, signing outside this repository, and `stage --keyring`), not by a second build mode. `stage` always requires `--keyring` and always runs `gpgv`.
 
 ## Assumptions to check on the installed Lima version
 
